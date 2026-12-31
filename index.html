@@ -3072,7 +3072,7 @@ function buildActions(gs, isMyTurn, myHand, msg, btns) {
         <div class="fire-banner-title">🔥 You started a Fire!</div>
         <div class="fire-banner-sub">Pick <strong>2 or more cards of the same value</strong> from any hand, yours included. Cards you burn from opponents are replaced with cards of yours. A mismatch costs you 2 penalty cards.<br><span style="color:#fbbf24">${selCount} card(s) selected</span></div>
       </div>`;
-      btns.innerHTML = `<button class="btn btn-danger" onclick="burnFireSelection()">Burn Selected Cards</button>`;
+      btns.innerHTML = `<button class="btn btn-danger" onclick="burnFireSelection()">Burn Selected Cards</button><button class="btn btn-secondary" onclick="cancelFire()">Cancel fire</button>`;
       return;
     }
 
@@ -3663,6 +3663,21 @@ async function startFire() {
     gs.lastAction = `🔥 ${myName} started a Fire!`;
   });
   fireSelection = [];
+}
+
+// The starter backs out before burning anything (a mis-tap, or a change of
+// mind). The game resumes exactly where the fire paused it, with no penalty.
+// Once cards have been burned the fire can no longer be cancelled.
+async function cancelFire() {
+  const canCancel = (gs) => gs && gs.phase === 'fire' && gs.fire && gs.fire.starterId === myId && !gs.fire.burnedValue;
+  if (!canCancel(gameState)) return;
+  fireSelection = [];
+  await mutate(gs => {
+    if (!canCancel(gs)) return;
+    gs.fireHalos = [];
+    _endFireAndRestore(gs);
+    gs.lastAction = `${myName} cancelled the Fire.`;
+  });
 }
 
 function toggleFireCard(ownerId, index) {
